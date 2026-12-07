@@ -1,7 +1,7 @@
 ---
 name: llm-eval-benchmark-builder
 description: Build automated LLM evaluation harnesses, golden datasets, deterministic assertions, and LLM-as-a-judge scoring scripts. Use when the user asks to evaluate an AI app, compare two LLM models or prompts, build a benchmark dataset, set up LLM-as-a-judge grading, or prevent regressions in CI.
-license: MIT
+license: Commercial (see LICENSE)
 ---
 
 # llm-eval-benchmark-builder
@@ -26,7 +26,7 @@ Replace "vibe checks" with repeatable evaluation suites that combine fast determ
    - Tier 2 (Semantic / LLM-as-a-Judge): Binary pass/fail per criterion (faithfulness, helpfulness, tone) with required short reasoning before the verdict.
 
 3. Run scoring and compare baselines:
-   - Execute `python3 scripts/score_evals.py <results.jsonl>` to compute pass rates, category breakdowns, and latency percentiles (p50/p95).
+   - Execute `python3 skills/llm-eval-benchmark-builder/scripts/score_evals.py <results.jsonl>` (path relative to the package root; this skill also ships ready-to-try samples at `examples/sample-results.jsonl` and `examples/sample-baseline.jsonl` inside this skill's folder) to compute pass rates, category breakdowns, and latency percentiles (p50/p95).
    - Compare candidate vs. baseline on the exact same dataset before deciding to ship.
 
 4. Calibrate LLM judges against human labels:

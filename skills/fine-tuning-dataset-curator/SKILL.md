@@ -1,7 +1,7 @@
 ---
 name: fine-tuning-dataset-curator
 description: Prepare, clean, deduplicate, and validate JSONL instruction and chat datasets for LLM fine-tuning (SFT, LoRA, QLoRA, DPO). Use when the user asks to create a fine-tuning dataset, validate JSONL training data, remove duplicates or low-quality examples, split train/validation sets, or check whether fine-tuning is needed over prompting/RAG.
-license: MIT
+license: Commercial (see LICENSE)
 ---
 
 # fine-tuning-dataset-curator
@@ -26,7 +26,7 @@ Curate clean, leak-free fine-tuning datasets and verify that fine-tuning is actu
    - Ensure the final message in every SFT training row has `role: "assistant"`.
 
 3. Clean and validate deterministically:
-   - Run `python3 scripts/validate_jsonl_dataset.py <dataset.jsonl>` to detect malformed JSON, invalid roles, empty content, exact duplicates, and extreme length outliers.
+   - Run `python3 skills/fine-tuning-dataset-curator/scripts/validate_jsonl_dataset.py <dataset.jsonl>` (path relative to the package root; this skill also ships a ready-to-try sample at `examples/sample-dataset.jsonl` inside this skill's folder) to detect malformed JSON, invalid roles, empty content, exact duplicates, and extreme length outliers.
    - Scrub PII (emails, phone numbers, API keys) and remove refusals or low-quality assistant outputs.
 
 4. Split cleanly before training:

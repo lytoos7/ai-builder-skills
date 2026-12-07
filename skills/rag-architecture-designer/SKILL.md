@@ -1,7 +1,7 @@
 ---
 name: rag-architecture-designer
 description: Architect and troubleshoot Retrieval-Augmented Generation (RAG) pipelines including document ingestion, chunking, hybrid search, reranking, and citation grounding. Use when the user asks to design a RAG system, choose chunk sizes or vector databases, fix bad retrieval quality, reduce RAG hallucinations, or evaluate retrieval metrics like Recall@k and MRR.
-license: MIT
+license: Commercial (see LICENSE)
 ---
 
 # rag-architecture-designer

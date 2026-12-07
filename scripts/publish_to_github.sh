@@ -3,10 +3,11 @@ set -euo pipefail
 
 GITHUB_USER="${1:-}"
 REPO_NAME="${2:-ai-builder-skills}"
-VISIBILITY="${3:-public}"
+VISIBILITY="${3:-private}"
 
 if [[ -z "$GITHUB_USER" ]]; then
-  echo "Usage: bash scripts/publish_to_github.sh <github-username> [repo-name] [public|private]"
+  echo "Usage: bash scripts/publish_to_github.sh <github-username> [repo-name] [private|public]"
+  echo "Creates a PRIVATE backup repository by default. Publishing this paid package publicly is not permitted by its license."
   exit 1
 fi
 
@@ -18,19 +19,19 @@ fi
 cd "$(dirname "$0")/.."
 
 echo "1/4 Checking for leftover placeholders in README.md and LICENSE..."
-# Only the two documented placeholders are substituted, and only in README.md.
-# The previous version rewrote every occurrence of the repo name everywhere,
-# which silently corrupted links and prose when the repo was renamed.
+# Substitute the documented username placeholder wherever it appears in the
+# top-level docs, then fail loudly if any placeholder is left unfilled.
 python3 - "$GITHUB_USER" <<'PYEOF'
 import sys
 from pathlib import Path
 
 user = sys.argv[1]
-readme = Path("README.md")
-if readme.exists():
-    txt = readme.read_text(encoding="utf-8")
-    txt = txt.replace("<your-github-username>", user)
-    readme.write_text(txt, encoding="utf-8")
+for fname in ("README.md", "CHANGELOG.md", "CONTRIBUTING.md"):
+    p = Path(fname)
+    if p.exists():
+        txt = p.read_text(encoding="utf-8")
+        txt = txt.replace("<your-github-username>", user)
+        p.write_text(txt, encoding="utf-8")
 
 for fname in ("README.md", "LICENSE"):
     p = Path(fname)
@@ -56,8 +57,13 @@ else
 fi
 
 echo "4/4 Creating GitHub repo and pushing..."
-gh repo create "${GITHUB_USER}/${REPO_NAME}" --"${VISIBILITY}" --source=. --remote=origin --push
+if git remote get-url origin >/dev/null 2>&1; then
+  echo "Remote 'origin' already exists; pushing to it instead of creating a new repository."
+  git push -u origin HEAD
+else
+  gh repo create "${GITHUB_USER}/${REPO_NAME}" --"${VISIBILITY}" --source=. --remote=origin --push
+fi
 
 echo ""
-echo "Published: https://github.com/${GITHUB_USER}/${REPO_NAME}"
-echo "Test discovery: npx skills add ${GITHUB_USER}/${REPO_NAME} --list"
+echo "Backed up to: https://github.com/${GITHUB_USER}/${REPO_NAME} (${VISIBILITY})"
+echo "Verify the copy locally with: python3 scripts/validate_skills.py"

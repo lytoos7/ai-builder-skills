@@ -1,0 +1,3 @@
+{"id": "1", "category": "rag", "passed": true, "score": 1.0, "latency_ms": 420}
+{"id": "2", "category": "rag", "passed": false, "score": 0.4, "latency_ms": 610}
+{"id": "3", "category": "math", "passed": true, "score": 0.9, "latency_ms": 350}

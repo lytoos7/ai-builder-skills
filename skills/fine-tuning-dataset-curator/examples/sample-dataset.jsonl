@@ -1,0 +1,2 @@
+{"messages": [{"role": "system", "content": "You are a concise support assistant."}, {"role": "user", "content": "How do I reset my password?"}, {"role": "assistant", "content": "Open Settings, choose Security, then select Reset password and follow the email link."}]}
+{"messages": [{"role": "user", "content": "Summarize: the meeting moved to Friday at 10:00."}, {"role": "assistant", "content": "The meeting was rescheduled to Friday at 10:00."}]}

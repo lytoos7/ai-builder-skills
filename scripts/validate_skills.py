@@ -73,14 +73,23 @@ def validate_skill_dir(skill_dir: Path) -> list[str]:
         return [f"{skill_md}: {err}"]
 
     meta, body = parsed
-    name = str(meta.get("name", "")).strip()
-    desc = str(meta.get("description", "")).strip()
+    name = ""
+    desc = ""
+    for field in ("name", "description"):
+        if field in meta and not isinstance(meta[field], str):
+            errors.append(
+                f"{skill_md}: '{field}' must be a string, got {type(meta[field]).__name__}"
+            )
+    if isinstance(meta.get("name"), str):
+        name = meta["name"].strip()
+    if isinstance(meta.get("description"), str):
+        desc = meta["description"].strip()
 
     for key in meta:
         if key not in ALLOWED_FRONTMATTER_KEYS:
             errors.append(f"{skill_md}: unknown frontmatter key '{key}'")
 
-    if not name:
+    if not name and not ("name" in meta and not isinstance(meta["name"], str)):
         errors.append(f"{skill_md}: missing 'name' in frontmatter")
     else:
         if not (1 <= len(name) <= 64):
@@ -90,7 +99,7 @@ def validate_skill_dir(skill_dir: Path) -> list[str]:
         if name != skill_dir.name:
             errors.append(f"{skill_md}: frontmatter name '{name}' does not match folder '{skill_dir.name}'")
 
-    if not desc:
+    if not desc and not ("description" in meta and not isinstance(meta["description"], str)):
         errors.append(f"{skill_md}: missing 'description' in frontmatter")
     else:
         if len(desc) > 1024:
@@ -98,8 +107,13 @@ def validate_skill_dir(skill_dir: Path) -> list[str]:
         if len(desc) < 50:
             errors.append(f"{skill_md}: 'description' is only {len(desc)} chars; state what the skill does and when to use it (min 50)")
 
-    if "license" in meta and not str(meta["license"]).strip():
-        errors.append(f"{skill_md}: 'license' is present but empty")
+    if "license" in meta:
+        if not isinstance(meta["license"], str):
+            errors.append(
+                f"{skill_md}: 'license' must be a string, got {type(meta['license']).__name__}"
+            )
+        elif not meta["license"].strip():
+            errors.append(f"{skill_md}: 'license' is present but empty")
 
     if not body.strip() or len(body.strip()) < 100:
         errors.append(f"{skill_md}: markdown body is empty or too short")
@@ -116,12 +130,16 @@ def validate_skill_dir(skill_dir: Path) -> list[str]:
             except py_compile.PyCompileError as exc:
                 errors.append(f"{py_file}: syntax error ({exc.msg.strip()})")
                 continue
-            proc = subprocess.run(
-                [sys.executable, str(py_file), "--help"],
-                capture_output=True,
-                text=True,
-                timeout=10,
-            )
+            try:
+                proc = subprocess.run(
+                    [sys.executable, str(py_file), "--help"],
+                    capture_output=True,
+                    text=True,
+                    timeout=10,
+                )
+            except subprocess.TimeoutExpired:
+                errors.append(f"{py_file}: '--help' timed out after 10 seconds")
+                continue
             if proc.returncode != 0:
                 errors.append(f"{py_file}: '--help' failed (exit {proc.returncode}): {proc.stderr.strip()[:200]}")
 

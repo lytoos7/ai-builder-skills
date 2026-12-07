@@ -40,7 +40,7 @@ makes the agent guess, retry blindly, or loop.
   "status": "error",
   "error_code": "INVALID_STATUS",
   "message": "Status 'completed' is not valid. Use one of: pending, shipped, delivered, cancelled.",
-  "retryable": true
+  "retryable": false
 }
 ```
 
@@ -113,10 +113,28 @@ IRREVERSIBLE_TOOLS = {"send_email", "issue_refund", "delete_record"}
 
 
 def run_bounded_agent(messages: list[dict], call_llm, execute_tool, confirm_fn, max_steps: int = 8):
+    # Each tool call is assumed to expose a stable `id` (plus `name` and
+    # `arguments`), as OpenAI-, Anthropic-, and Gemini-style APIs provide.
     for step in range(1, max_steps + 1):
         response = call_llm(messages)
         if not response.tool_calls:
             return response.final_text
+
+        # Append the assistant message that requested the tools BEFORE any
+        # tool results. APIs reject a "tool" message that does not follow an
+        # assistant message carrying the matching tool_calls.
+        messages.append({
+            "role": "assistant",
+            "content": None,
+            "tool_calls": [
+                {
+                    "id": tc.id,
+                    "type": "function",
+                    "function": {"name": tc.name, "arguments": tc.arguments},
+                }
+                for tc in response.tool_calls
+            ],
+        })
 
         for tc in response.tool_calls:
             if tc.name in IRREVERSIBLE_TOOLS:
@@ -124,13 +142,14 @@ def run_bounded_agent(messages: list[dict], call_llm, execute_tool, confirm_fn, 
                 if not approved:
                     messages.append({
                         "role": "tool",
+                        "tool_call_id": tc.id,
                         "name": tc.name,
                         "content": '{"status":"cancelled","reason":"User declined action"}',
                     })
                     continue
 
             result = execute_tool(tc.name, tc.arguments, timeout_sec=15)
-            messages.append({"role": "tool", "name": tc.name, "content": result})
+            messages.append({"role": "tool", "tool_call_id": tc.id, "name": tc.name, "content": result})
 
     return "Stopped: reached maximum tool-call step limit without final answer."
 ```

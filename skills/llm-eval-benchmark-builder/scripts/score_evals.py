@@ -21,19 +21,52 @@ def percentile(values: list[float], pct: float) -> float:
 
 
 def load_rows(path: Path) -> list[dict]:
+    if path.is_dir():
+        raise IsADirectoryError(f"Expected a file but found a directory: {path}")
     if not path.exists():
         raise FileNotFoundError(f"File not found: {path}")
-    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    rows = []
+    for line_no, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+        if not line.strip():
+            continue
+        try:
+            row = json.loads(line)
+        except json.JSONDecodeError as exc:
+            raise ValueError(f"{path}: line {line_no}: invalid JSON ({exc.msg})") from exc
+        if not isinstance(row, dict):
+            raise ValueError(
+                f"{path}: line {line_no}: each row must be a JSON object, "
+                f"got {type(row).__name__}"
+            )
+        rows.append(row)
+    return rows
+
+
+def _number(row: dict, field: str, row_no: int) -> float:
+    value = row.get(field)
+    try:
+        return float(value)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(
+            f"Row {row_no}: field '{field}' must be a number, got {value!r}"
+        ) from exc
 
 
 def summarize(rows: list[dict]) -> dict:
     total = len(rows)
     passed = sum(1 for r in rows if r.get("passed"))
-    avg_score = sum(float(r.get("score", 1.0 if r.get("passed") else 0.0)) for r in rows) / total
-    latencies = [float(r["latency_ms"]) for r in rows if "latency_ms" in r]
+    avg_score = sum(
+        _number(r, "score", i) if "score" in r else (1.0 if r.get("passed") else 0.0)
+        for i, r in enumerate(rows, start=1)
+    ) / total
+    latencies = [
+        _number(r, "latency_ms", i) for i, r in enumerate(rows, start=1) if "latency_ms" in r
+    ]
     by_cat = defaultdict(lambda: {"total": 0, "passed": 0})
     for r in rows:
-        cat = r.get("category", "uncategorized")
+        cat = r.get("category")
+        if not isinstance(cat, str) or not cat.strip():
+            cat = "uncategorized"
         by_cat[cat]["total"] += 1
         if r.get("passed"):
             by_cat[cat]["passed"] += 1
@@ -58,7 +91,8 @@ def main() -> int:
 
     try:
         rows = load_rows(args.results_file)
-    except (FileNotFoundError, json.JSONDecodeError) as exc:
+        cand = summarize(rows) if rows else None
+    except (OSError, ValueError) as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 1
 
@@ -66,7 +100,6 @@ def main() -> int:
         print("Error: No evaluation rows found.", file=sys.stderr)
         return 1
 
-    cand = summarize(rows)
     print(f"Total cases : {cand['total']}")
     print(f"Pass rate   : {cand['passed']}/{cand['total']} ({cand['pass_rate']:.1f}%)")
     print(f"Mean score  : {cand['avg_score']:.3f}")
@@ -77,19 +110,21 @@ def main() -> int:
     if args.baseline:
         try:
             base_rows = load_rows(args.baseline)
-        except (FileNotFoundError, json.JSONDecodeError) as exc:
+            if not base_rows:
+                print(f"Error loading baseline: {args.baseline} contains no evaluation rows.", file=sys.stderr)
+                return 1
+            base = summarize(base_rows)
+        except (OSError, ValueError) as exc:
             print(f"Error loading baseline: {exc}", file=sys.stderr)
             return 1
-        if base_rows:
-            base = summarize(base_rows)
-            print("\nDelta vs baseline:")
-            print(f"  Pass rate : {cand['pass_rate'] - base['pass_rate']:+.1f} pp")
-            print(f"  Mean score: {cand['avg_score'] - base['avg_score']:+.3f}")
-            if cand["p95"] is not None and base["p95"] is not None:
-                print(f"  Latency p95: {cand['p95'] - base['p95']:+.1f} ms")
+        print("\nDelta vs baseline:")
+        print(f"  Pass rate : {cand['pass_rate'] - base['pass_rate']:+.1f} pp")
+        print(f"  Mean score: {cand['avg_score'] - base['avg_score']:+.3f}")
+        if cand["p95"] is not None and base["p95"] is not None:
+            print(f"  Latency p95: {cand['p95'] - base['p95']:+.1f} ms")
 
     print("\nBy category:")
-    for cat, stats in sorted(cand["by_cat"].items()):
+    for cat, stats in sorted(cand["by_cat"].items(), key=lambda item: str(item[0])):
         rate = (stats["passed"] / stats["total"]) * 100.0
         print(f"  - {cat}: {stats['passed']}/{stats['total']} ({rate:.1f}%)")
     return 0

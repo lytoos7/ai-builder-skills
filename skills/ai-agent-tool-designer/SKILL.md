@@ -1,7 +1,7 @@
 ---
 name: ai-agent-tool-designer
 description: Design reliable AI agent workflows, tool/function JSON schemas, guardrails, human-in-the-loop approvals, and error recovery patterns. Use when the user asks to build an AI agent, design MCP tools or function calling schemas, fix agent loops, add safety approvals for destructive actions, or decide between a workflow and an autonomous agent.
-license: MIT
+license: Commercial (see LICENSE)
 ---
 
 # ai-agent-tool-designer

@@ -21,6 +21,8 @@ def main() -> int:
         parser.error("--context-k must be positive")
     if args.concurrency < 1:
         parser.error("--concurrency must be at least 1")
+    if args.kv_gb_per_1k_per_10b <= 0:
+        parser.error("--kv-gb-per-1k-per-10b must be positive")
 
     # Weights in GB (decimal -> binary GiB approx)
     weights_gb = (args.params_b * 1e9 * (args.bits / 8.0)) / (1024 ** 3)

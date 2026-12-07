@@ -10,7 +10,10 @@ from pathlib import Path
 
 VALID_ROLES = {"system", "user", "assistant", "tool"}
 EMAIL_RE = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
-SECRET_RE = re.compile(r"\b(?:sk-[A-Za-z0-9]{20,}|AIza[0-9A-Za-z_-]{35}|ghp_[A-Za-z0-9]{36})\b")
+SECRET_RE = re.compile(r"\b(?:sk-[A-Za-z0-9_-]{20,}|AIza[0-9A-Za-z_-]{35}|ghp_[A-Za-z0-9]{36})\b")
+# The character class above includes "-" and "_" so modern hyphenated keys are
+# caught: OpenAI project keys (sk-proj-...), Anthropic keys (sk-ant-api03-...),
+# and legacy sk-... keys all match the sk- branch.
 
 
 def main() -> int:
@@ -26,11 +29,22 @@ def main() -> int:
     )
     args = parser.parse_args()
 
+    if args.max_chars <= 0:
+        parser.error("--max-chars must be a positive integer")
+
+    if args.dataset_file.is_dir():
+        print(f"Error: Expected a file but found a directory: {args.dataset_file}", file=sys.stderr)
+        return 1
+
     if not args.dataset_file.exists():
         print(f"Error: File not found: {args.dataset_file}", file=sys.stderr)
         return 1
 
-    lines = args.dataset_file.read_text(encoding="utf-8").splitlines()
+    try:
+        lines = args.dataset_file.read_text(encoding="utf-8").splitlines()
+    except OSError as exc:
+        print(f"Error: Could not read {args.dataset_file}: {exc}", file=sys.stderr)
+        return 1
     errors = []
     warnings = []
     seen_hashes = set()
@@ -47,6 +61,13 @@ def main() -> int:
             errors.append(f"Line {idx}: invalid JSON ({exc})")
             continue
 
+        if not isinstance(obj, dict):
+            errors.append(
+                f"Line {idx}: each row must be a JSON object with a 'messages' list, "
+                f"got {type(obj).__name__}"
+            )
+            continue
+
         messages = obj.get("messages")
         if not isinstance(messages, list) or len(messages) < 2:
             errors.append(f"Line {idx}: 'messages' must be a list with at least 2 turns")
@@ -54,6 +75,12 @@ def main() -> int:
 
         total_chars = 0
         for m_idx, msg in enumerate(messages):
+            if not isinstance(msg, dict):
+                errors.append(
+                    f"Line {idx} msg {m_idx}: each message must be a JSON object "
+                    f"with 'role' and 'content', got {type(msg).__name__}"
+                )
+                continue
             role = msg.get("role")
             content = msg.get("content")
             if role not in VALID_ROLES:
@@ -64,10 +91,11 @@ def main() -> int:
                 total_chars += len(content)
                 if SECRET_RE.search(content):
                     warnings.append(f"Line {idx} msg {m_idx}: possible API key/secret detected")
-                elif EMAIL_RE.search(content):
+                if EMAIL_RE.search(content):
                     warnings.append(f"Line {idx} msg {m_idx}: email address detected (review for PII)")
 
-        if messages[-1].get("role") != "assistant":
+        last_msg = messages[-1]
+        if not isinstance(last_msg, dict) or last_msg.get("role") != "assistant":
             errors.append(f"Line {idx}: final turn must have role 'assistant'")
 
         if total_chars > args.max_chars:

@@ -1,7 +1,7 @@
 ---
 name: llm-cost-latency-optimizer
 description: Audit and optimize LLM API costs, token budgets, prompt caching, model routing, batching, and streaming latency. Use when the user asks to reduce OpenAI/Gemini/Anthropic API spend, estimate monthly token costs, speed up slow AI responses, design small-to-large model routing, or optimize context window usage.
-license: MIT
+license: Commercial (see LICENSE)
 ---
 
 # llm-cost-latency-optimizer
@@ -19,7 +19,7 @@ Lower AI inference bills and p95 latency systematically using quantitative token
 
 1. Measure the baseline token profile:
    - Break down average input tokens (system prompt + context + user query), output tokens, requests/day, and current p50/p95 latency.
-   - Run `python3 scripts/estimate_llm_cost.py` with the provider's current per-million-token pricing to establish monthly baseline cost.
+   - Run `python3 skills/llm-cost-latency-optimizer/scripts/estimate_llm_cost.py` (path relative to the package root) with the provider's current per-million-token pricing to establish monthly baseline cost.
 
 2. Apply zero-quality-loss optimizations first:
    - Prompt caching: place static system instructions, schemas, and few-shot examples at the top of the prompt so repeated prefixes hit cache.

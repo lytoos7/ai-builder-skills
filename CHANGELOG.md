@@ -1,25 +1,37 @@
 # Changelog
 
-All notable changes to this repository are documented here.
+All notable changes to this package are documented here.
+
+## [1.3.1] - 2026-12-07
+
+### Fixed
+- Licensing corrected to the Lytoos commercial license across `LICENSE`, this package's `SKILL.md` files, and the README; the package is now documented and delivered as a paid product, and the backup script defaults to a private repository.
+- Install instructions rewritten for buyers: install from the unzipped purchased package (copy route or local `npx skills add ./`), with the Python and Node.js requirements stated.
+- `validate_jsonl_dataset.py`: rows and messages that are not JSON objects are now reported as clean per-line errors instead of crashing; the secret detector catches modern hyphenated keys (`sk-proj-...`, `sk-ant-api03-...`); email warnings are no longer suppressed by a secret warning in the same message; `--max-chars` must be positive and a directory argument is a clean error.
+- `score_evals.py`: non-object rows, malformed lines (with the real line number), and non-numeric `score`/`latency_ms` values are clean errors; a `null` category is grouped as `uncategorized`; an empty `--baseline` file is an explicit error instead of being silently ignored.
+- `validate_skills.py`: non-string or empty `name`/`description`/`license` frontmatter values (including a YAML `null` license) are now reported as errors, and a `--help` timeout is reported per script instead of aborting the whole run.
+- `estimate_vram.py`: `--kv-gb-per-1k-per-10b` must be positive.
+- Agent-loop reference pattern now appends the assistant `tool_calls` message and carries `tool_call_id` on tool results; the `INVALID_STATUS` error example is now consistently `retryable: false`; `recall_at_k` deduplicates retrieved IDs so scores cannot exceed 1.0.
+- Sample JSONL files are included for both JSONL tools, and helper commands in the four script-based `SKILL.md` files state that their paths are relative to the package root.
 
 ## [1.3.0] - 2026-12-02
 
-First public release on GitHub.
+First commercial release.
 
 ### Added
-- References for the four script-based skills, so every skill now ships both a runnable helper and a deep reference: `eval-design-guide.md` (benchmark sourcing, sizing, metric selection, CI gating), `dataset-quality-guide.md` (cleaning pipeline, near-dedup, split hygiene, DPO pairs), `serving-decision-guide.md` (engine and quantization selection, VRAM budget, throughput knobs), and `cost-optimization-playbook.md` (optimization ladder, caching rules, routing design, latency budget). Each `SKILL.md` links its reference, and the README skills table lists them.
+- References for the four script-based skills, so those four skills now ship both a runnable helper and a deep reference (the other six skills ship a `SKILL.md` plus a deep reference, without a helper script): `eval-design-guide.md` (benchmark sourcing, sizing, metric selection, CI gating), `dataset-quality-guide.md` (cleaning pipeline, near-dedup, split hygiene, DPO pairs), `serving-decision-guide.md` (engine and quantization selection, VRAM budget, throughput knobs), and `cost-optimization-playbook.md` (optimization ladder, caching rules, routing design, latency budget). Each `SKILL.md` links its reference, and the README skills table lists them.
 
 ### Changed
-- README install commands and maintainer link now point at the publishing account `lytoos7`, matching the repository location, so the documented `npx skills add` commands resolve to this repo.
+- README install commands and publisher credit updated for the Lytoos commercial package, so the documented install steps match how the package is delivered to buyers.
 
 ## [1.2.0] - 2026-12-02
 
-Final combined release: the maintainer's fix pass, the 1.1.1 reference expansions, and the original author's fix pass, merged and re-verified end to end.
+Final combined release: all changes in this release were prepared for Lytoos — whose copyright covers the whole package (see LICENSE) — merged, and re-verified end to end.
 
 ### Added
 - `score_evals.py` gained a `--baseline` option that prints pass-rate, mean-score, and latency deltas against a baseline results file.
 - `validate_jsonl_dataset.py` gained warnings for possible API keys/secrets and email addresses in message content, plus a `--max-chars` length-outlier warning.
-- Runnable code in references: Reciprocal Rank Fusion and Recall@k/MRR implementations (RAG) and a production FastMCP server boilerplate (MCP); the bounded agent loop with a confirmation gate was added to the agent tool designer reference in 1.1.1's companion pass.
+- Runnable code in references: Reciprocal Rank Fusion and Recall@k/MRR implementations (RAG) and a production FastMCP server boilerplate (MCP); the bounded agent loop with a confirmation gate was added to the agent tool designer reference.
 - `validate_skills.py` referenced-path detection now also catches paths mentioned inside commands (e.g. `` `python3 scripts/score_evals.py ...` ``), not just standalone backticked paths, and it runs every bundled script's `--help` so the crash class fixed in 1.1.0 is caught automatically.
 
 ## [1.1.1] - 2026-12-02
@@ -54,4 +66,4 @@ Final combined release: the maintainer's fix pass, the 1.1.1 reference expansion
 
 ### Added
 - Initial collection of 10 Agent Skills: prompt-engineering-eval, rag-architecture-designer, ai-agent-tool-designer, mcp-server-builder, llm-eval-benchmark-builder, ai-safety-red-teaming, fine-tuning-dataset-curator, multimodal-ai-pipeline, local-llm-deployment, llm-cost-latency-optimizer.
-- Skill validator (`scripts/validate_skills.py`), GitHub Actions validation workflow, and one-command publish script.
+- Skill validator (`scripts/validate_skills.py`), GitHub Actions validation workflow, and a one-command private-backup script.

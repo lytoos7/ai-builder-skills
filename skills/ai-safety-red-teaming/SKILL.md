@@ -1,7 +1,7 @@
 ---
 name: ai-safety-red-teaming
 description: Audit AI applications and agents for prompt injection, jailbreaks, system-prompt leakage, PII exposure, and unsafe tool execution. Use when the user asks to red-team an LLM app, add input/output guardrails, prevent prompt injection in RAG or agents, or run pre-launch AI security testing.
-license: MIT
+license: Commercial (see LICENSE)
 ---
 
 # ai-safety-red-teaming

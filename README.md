@@ -4,31 +4,49 @@ A collection of 10 open-standard [Agent Skills](https://agentskills.io/specifica
 
 Every skill is a plain `SKILL.md` file (plus small `references/` checklists and standard-library-only Python helpers in `scripts/`), so it can be used by any agent runtime that supports the Agent Skills format — including Gemini CLI, Claude Code, Muse, Cursor, GitHub Copilot, and OpenAI Codex. Compatibility means the format is discoverable by those tools; behaviour may vary by runtime version, so run the validator below after installing.
 
-Maintained by [Lytoos](https://github.com/lytoos7).
+Published by Lytoos as a paid package. This is the commercial edition: it is delivered as a download to buyers and is not a free public repository (see [LICENSE](LICENSE)).
 
-## Quick Install
+## Install (from your purchased package)
 
-### Universal CLI (`npx skills` or `gh skill`)
+You need:
+
+- **Python 3.10 or newer** — for the validator and the bundled helper scripts. On Windows, run it as `python` or `py -3` if `python3` opens the Microsoft Store instead of Python.
+- **Node.js 22.20 or newer — only for the optional `npx skills` route** in step 3. The copy route in step 2 does not need Node.js.
+
+1. Download the package from your purchase and unzip it. Open a terminal in the unzipped `ai-builder-skills` folder.
+
+2. Copy the skills into your agent (simplest route, works everywhere):
 
 ```bash
-# List all skills in this repo
-npx skills add lytoos7/ai-builder-skills --list
+# All 10 skills, into the current project (Claude Code layout shown)
+cp -r skills/* .claude/skills/
 
-# Install all 10 skills into your current project
-npx skills add lytoos7/ai-builder-skills
-
-# Install a single skill
-npx skills add lytoos7/ai-builder-skills --skill mcp-server-builder
-
-# Or install via GitHub CLI (v2.90+)
-gh skill install lytoos7/ai-builder-skills
+# Or a single skill, globally
+cp -r skills/mcp-server-builder ~/.claude/skills/
 ```
+
+   Other runtimes use their own skills directory (for example `.agents/skills/` for Gemini CLI); copy the same folders there.
+
+3. Optional: if your runtime supports the `skills` CLI, install from the local folder instead of a remote repository:
+
+```bash
+npx skills add ./ --list
+npx skills add ./ --skill mcp-server-builder
+```
+
+4. Verify the installation:
+
+```bash
+python3 scripts/validate_skills.py
+```
+
+   The validator must report all 10 skills as OK.
 
 ### Platform-Specific Setup
 
-- **Gemini CLI**: Install via `npx skills add lytoos7/ai-builder-skills`, or copy any folder from `skills/` into `.agents/skills/`.
-- **Claude Code**: Copy any folder from `skills/` into `.claude/skills/` (project) or `~/.claude/skills/` (global), or install via `npx skills add`.
-- **Muse**: Copy any folder from `skills/` into your Muse skills directory, or import the repository directly using standard `SKILL.md` discovery.
+- **Gemini CLI**: Copy any folder from `skills/` into `.agents/skills/`, or use the local `npx skills add ./` route above.
+- **Claude Code**: Copy any folder from `skills/` into `.claude/skills/` (project) or `~/.claude/skills/` (global).
+- **Muse**: Copy any folder from `skills/` into your Muse skills directory, or import the unzipped folder using standard `SKILL.md` discovery.
 - **Other runtimes (Cursor, Copilot, Codex)**: Point the tool at the `skills/` directory, or copy the individual skill folders into the skills directory your runtime documents.
 
 ## Included Skills (10)
@@ -68,6 +86,13 @@ Output cost          : $225.00
 Total monthly cost   : $405.00
 ```
 
+Sample data is included so the two JSONL tools can be tried immediately:
+
+```bash
+python3 skills/fine-tuning-dataset-curator/scripts/validate_jsonl_dataset.py skills/fine-tuning-dataset-curator/examples/sample-dataset.jsonl
+python3 skills/llm-eval-benchmark-builder/scripts/score_evals.py skills/llm-eval-benchmark-builder/examples/sample-results.jsonl --baseline skills/llm-eval-benchmark-builder/examples/sample-baseline.jsonl
+```
+
 Every script supports `--help`.
 
 ## Validate Before You Commit
@@ -76,25 +101,17 @@ Every script supports `--help`.
 python3 scripts/validate_skills.py
 ```
 
-The validator checks frontmatter, folder/name consistency, description length, that every `references/` and `scripts/` file mentioned in a `SKILL.md` actually exists, and that bundled Python scripts compile. The same check runs in GitHub Actions on every push and pull request.
+The validator checks frontmatter, folder/name consistency, description length, that every `references/` and `scripts/` file mentioned in a `SKILL.md` actually exists, and that bundled Python scripts compile. Run it after installing and after any edit you make to your copy.
 
-## Publish Your Own Fork to GitHub
+## Keeping a Private Backup Copy
 
-Requires `git` and an authenticated [GitHub CLI `gh`](https://cli.github.com/):
-
-```bash
-bash scripts/publish_to_github.sh <your-github-username> ai-builder-skills public
-```
-
-Or validate and push manually:
+Your license covers use on your own computers; it does not allow publishing this package, or a fork of it, to a public repository or marketplace (see [LICENSE](LICENSE)). If you keep a version-controlled backup, keep it **private**:
 
 ```bash
-python3 scripts/validate_skills.py
-git init -b main
-git add .
-git commit -m "Initial commit: add 10 AI builder agent skills"
-gh repo create ai-builder-skills --public --source=. --remote=origin --push
+bash scripts/publish_to_github.sh <your-github-username> ai-builder-skills private
 ```
+
+The script validates the skills, commits your copy, and creates a **private** repository by default. If the folder already has an `origin` remote, it pushes to that remote instead of trying to create a new repository.
 
 ## Changelog
 
@@ -102,4 +119,4 @@ See [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 
-MIT License. See [LICENSE](LICENSE).
+Commercial license. See [LICENSE](LICENSE). This package may not be redistributed, resold, or published to a public repository.

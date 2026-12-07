@@ -1,7 +1,7 @@
 ---
 name: mcp-server-builder
 description: Design and build Model Context Protocol (MCP) servers with clean tool schemas, read-only resources, input validation, and secure authentication. Use when the user asks to create an MCP server, expose an API or database to AI agents via MCP, choose stdio vs streamable HTTP transport, or debug MCP tool integration.
-license: MIT
+license: Commercial (see LICENSE)
 ---
 
 # mcp-server-builder

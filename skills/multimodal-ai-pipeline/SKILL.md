@@ -1,7 +1,7 @@
 ---
 name: multimodal-ai-pipeline
 description: Architect multimodal AI pipelines for images, scanned PDFs, audio, and video including preprocessing, OCR vs vision-LLM routing, token budgeting, and structured extraction. Use when the user asks to process images/PDFs/audio/video with LLMs, extract structured JSON from receipts or documents, transcribe and summarize media, or optimize multimodal token costs.
-license: MIT
+license: Commercial (see LICENSE)
 ---
 
 # multimodal-ai-pipeline

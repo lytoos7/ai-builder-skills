@@ -1,7 +1,7 @@
 ---
 name: prompt-engineering-eval
 description: Design, refactor, and test production system prompts with explicit output schemas, few-shot examples, and regression checks. Use when the user asks to write or optimize a system prompt, reduce hallucinations, enforce JSON or structured output, debug inconsistent LLM responses, or build prompt version tests.
-license: MIT
+license: Commercial (see LICENSE)
 ---
 
 # prompt-engineering-eval

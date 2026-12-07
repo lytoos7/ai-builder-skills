@@ -90,7 +90,10 @@ fused = reciprocal_rank_fusion([dense_hits, bm25_hits], k=60, top_n=5)
 def recall_at_k(retrieved: list[str], relevant: set[str], k: int = 5) -> float:
     if not relevant:
         return 1.0
-    hits = sum(1 for doc_id in retrieved[:k] if doc_id in relevant)
+    # Deduplicate first: counting a repeated ID twice could push the
+    # score above 1.0.
+    unique_retrieved = list(dict.fromkeys(retrieved[:k]))
+    hits = sum(1 for doc_id in unique_retrieved if doc_id in relevant)
     return hits / len(relevant)
 
 
