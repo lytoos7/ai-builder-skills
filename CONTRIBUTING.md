@@ -7,7 +7,7 @@ their own copy.
 
 ## Make the skills yours
 
-You may adapt the skills in your copy for your own projects:
+One license covers one buyer (an individual or a single company) using the Software on that buyer's own projects, personal or commercial; redistribution or resale is not allowed. Within that scope, you may adapt the skills in your copy for your own projects:
 
 1. Copy the skill folder you want to change, for example
    `skills/<skill-name>/`, into your agent's skills directory.
@@ -42,6 +42,7 @@ repository. If you keep a version-controlled backup, keep it private.
 
 ## Problems or questions
 
-Contact Lytoos, the publisher, with the package version (see
-[CHANGELOG.md](CHANGELOG.md)) and the validator output for the skill
-involved.
+Contact Lytoos through the seller page where you purchased this
+product, or via GitHub: https://github.com/lytoos7 — include the
+package version (see [CHANGELOG.md](CHANGELOG.md)) and the validator
+output for the skill involved.

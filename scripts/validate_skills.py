@@ -45,7 +45,10 @@ def parse_frontmatter(text: str):
             return None, "YAML frontmatter must be a mapping"
         return (meta, body), None
 
-    # Fallback parser if PyYAML is unavailable
+    # Fallback parser if PyYAML is unavailable. Like PyYAML, an empty
+    # value, ``null`` (any case), or ``~`` is a null value (None), not the
+    # literal string "null" -- so a null license/name is rejected below
+    # instead of silently passing as a non-empty string.
     meta = {}
     for line in raw_fm.splitlines():
         if not line.strip() or line.strip().startswith("#"):
@@ -53,7 +56,11 @@ def parse_frontmatter(text: str):
         if ":" not in line:
             return None, f"Malformed frontmatter line: {line!r}"
         k, v = line.split(":", 1)
-        meta[k.strip()] = v.strip().strip('"').strip("'")
+        raw_value = v.strip()
+        if raw_value in ("", "~") or raw_value.lower() == "null":
+            meta[k.strip()] = None
+        else:
+            meta[k.strip()] = raw_value.strip('"').strip("'")
     return (meta, body), None
 
 
@@ -89,23 +96,33 @@ def validate_skill_dir(skill_dir: Path) -> list[str]:
         if key not in ALLOWED_FRONTMATTER_KEYS:
             errors.append(f"{skill_md}: unknown frontmatter key '{key}'")
 
-    if not name and not ("name" in meta and not isinstance(meta["name"], str)):
+    # Derived checks run only for a present, non-empty string value. A
+    # missing or non-string name already produced its single root error
+    # above (or the missing-field error here); cascading length, format,
+    # and folder-match errors on an invalid value would be false positives.
+    if "name" not in meta:
         errors.append(f"{skill_md}: missing 'name' in frontmatter")
-    else:
-        if not (1 <= len(name) <= 64):
-            errors.append(f"{skill_md}: 'name' length must be 1-64 chars")
-        if not NAME_RE.match(name):
-            errors.append(f"{skill_md}: 'name' must be lowercase kebab-case without leading/trailing/double hyphens")
-        if name != skill_dir.name:
-            errors.append(f"{skill_md}: frontmatter name '{name}' does not match folder '{skill_dir.name}'")
+    elif isinstance(meta["name"], str):
+        if not name:
+            errors.append(f"{skill_md}: missing 'name' in frontmatter")
+        else:
+            if not (1 <= len(name) <= 64):
+                errors.append(f"{skill_md}: 'name' length must be 1-64 chars")
+            if not NAME_RE.match(name):
+                errors.append(f"{skill_md}: 'name' must be lowercase kebab-case without leading/trailing/double hyphens")
+            if name != skill_dir.name:
+                errors.append(f"{skill_md}: frontmatter name '{name}' does not match folder '{skill_dir.name}'")
 
-    if not desc and not ("description" in meta and not isinstance(meta["description"], str)):
+    if "description" not in meta:
         errors.append(f"{skill_md}: missing 'description' in frontmatter")
-    else:
-        if len(desc) > 1024:
-            errors.append(f"{skill_md}: 'description' exceeds 1024 chars ({len(desc)})")
-        if len(desc) < 50:
-            errors.append(f"{skill_md}: 'description' is only {len(desc)} chars; state what the skill does and when to use it (min 50)")
+    elif isinstance(meta["description"], str):
+        if not desc:
+            errors.append(f"{skill_md}: missing 'description' in frontmatter")
+        else:
+            if len(desc) > 1024:
+                errors.append(f"{skill_md}: 'description' exceeds 1024 chars ({len(desc)})")
+            if len(desc) < 50:
+                errors.append(f"{skill_md}: 'description' is only {len(desc)} chars; state what the skill does and when to use it (min 50)")
 
     if "license" in meta:
         if not isinstance(meta["license"], str):

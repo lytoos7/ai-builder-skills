@@ -19,7 +19,7 @@ Lower AI inference bills and p95 latency systematically using quantitative token
 
 1. Measure the baseline token profile:
    - Break down average input tokens (system prompt + context + user query), output tokens, requests/day, and current p50/p95 latency.
-   - Run `python3 skills/llm-cost-latency-optimizer/scripts/estimate_llm_cost.py` (path relative to the package root) with the provider's current per-million-token pricing to establish monthly baseline cost.
+   - Run `python3 scripts/estimate_llm_cost.py` (path relative to this skill's folder; from the unzipped package root the same command is `python3 skills/llm-cost-latency-optimizer/scripts/estimate_llm_cost.py`) with the provider's current per-million-token pricing to establish monthly baseline cost.
 
 2. Apply zero-quality-loss optimizations first:
    - Prompt caching: place static system instructions, schemas, and few-shot examples at the top of the prompt so repeated prefixes hit cache.

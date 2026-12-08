@@ -3,10 +3,12 @@
 
 Expected JSONL fields per line:
   {"id": "1", "category": "rag", "passed": true, "score": 1.0, "latency_ms": 420}
+  `passed` must be a JSON boolean (true/false); strings such as "false" are rejected.
 '''
 
 import argparse
 import json
+import math
 import sys
 from collections import defaultdict
 from pathlib import Path
@@ -44,31 +46,59 @@ def load_rows(path: Path) -> list[dict]:
 
 def _number(row: dict, field: str, row_no: int) -> float:
     value = row.get(field)
+    # bool is a subclass of int in Python, so float(True) == 1.0 would
+    # silently pass; reject booleans explicitly.
+    if isinstance(value, bool):
+        raise ValueError(
+            f"Row {row_no}: field '{field}' must be a number, got {value!r}"
+        )
     try:
-        return float(value)
+        result = float(value)
     except (TypeError, ValueError) as exc:
         raise ValueError(
             f"Row {row_no}: field '{field}' must be a number, got {value!r}"
         ) from exc
+    if not math.isfinite(result):
+        raise ValueError(
+            f"Row {row_no}: field '{field}' must be a finite number, got {value!r}"
+        )
+    return result
+
+
+def _passed(row: dict, row_no: int) -> bool:
+    """Return the row's pass flag; it must be a real JSON boolean.
+
+    Strings such as "false" or "0" are truthy in Python and must never
+    be counted as a pass, so any non-boolean value is a clear error.
+    A missing field counts as not passed.
+    """
+    if "passed" not in row:
+        return False
+    value = row["passed"]
+    if not isinstance(value, bool):
+        raise ValueError(
+            f"Row {row_no}: field 'passed' must be a boolean (true/false), got {value!r}"
+        )
+    return value
 
 
 def summarize(rows: list[dict]) -> dict:
     total = len(rows)
-    passed = sum(1 for r in rows if r.get("passed"))
+    passed = sum(1 for i, r in enumerate(rows, start=1) if _passed(r, i))
     avg_score = sum(
-        _number(r, "score", i) if "score" in r else (1.0 if r.get("passed") else 0.0)
+        _number(r, "score", i) if "score" in r else (1.0 if _passed(r, i) else 0.0)
         for i, r in enumerate(rows, start=1)
     ) / total
     latencies = [
         _number(r, "latency_ms", i) for i, r in enumerate(rows, start=1) if "latency_ms" in r
     ]
     by_cat = defaultdict(lambda: {"total": 0, "passed": 0})
-    for r in rows:
+    for i, r in enumerate(rows, start=1):
         cat = r.get("category")
         if not isinstance(cat, str) or not cat.strip():
             cat = "uncategorized"
         by_cat[cat]["total"] += 1
-        if r.get("passed"):
+        if _passed(r, i):
             by_cat[cat]["passed"] += 1
     return {
         "total": total,

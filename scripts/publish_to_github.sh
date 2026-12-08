@@ -6,13 +6,19 @@ REPO_NAME="${2:-ai-builder-skills}"
 VISIBILITY="${3:-private}"
 
 if [[ -z "$GITHUB_USER" ]]; then
-  echo "Usage: bash scripts/publish_to_github.sh <github-username> [repo-name] [private|public]"
+  echo "Usage: bash scripts/publish_to_github.sh <github-username> [repo-name] [private]"
+  echo "Only private backups are allowed: this paid package must never be published publicly."
   echo "Creates a PRIVATE backup repository by default. Publishing this paid package publicly is not permitted by its license."
   exit 1
 fi
 
-if [[ "$VISIBILITY" != "public" && "$VISIBILITY" != "private" ]]; then
-  echo "Error: visibility must be 'public' or 'private'"
+if [[ "$VISIBILITY" == "public" ]]; then
+  echo "Error: 'public' is not allowed. Publishing this paid package publicly is prohibited by its license; use a private repository."
+  exit 1
+fi
+
+if [[ "$VISIBILITY" != "private" ]]; then
+  echo "Error: visibility must be 'private' (the only allowed value)"
   exit 1
 fi
 
@@ -61,9 +67,9 @@ if git remote get-url origin >/dev/null 2>&1; then
   echo "Remote 'origin' already exists; pushing to it instead of creating a new repository."
   git push -u origin HEAD
 else
-  gh repo create "${GITHUB_USER}/${REPO_NAME}" --"${VISIBILITY}" --source=. --remote=origin --push
+  gh repo create "${GITHUB_USER}/${REPO_NAME}" --private --source=. --remote=origin --push
 fi
 
 echo ""
-echo "Backed up to: https://github.com/${GITHUB_USER}/${REPO_NAME} (${VISIBILITY})"
+echo "Backed up to: https://github.com/${GITHUB_USER}/${REPO_NAME} (private)"
 echo "Verify the copy locally with: python3 scripts/validate_skills.py"

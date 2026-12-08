@@ -19,10 +19,25 @@ You need:
 
 ```bash
 # All 10 skills, into the current project (Claude Code layout shown)
+mkdir -p .claude/skills
 cp -r skills/* .claude/skills/
 
-# Or a single skill, globally
+# Or a single skill, globally (the target directory is created first,
+# so the skill lands in ~/.claude/skills/mcp-server-builder/)
+mkdir -p ~/.claude/skills
 cp -r skills/mcp-server-builder ~/.claude/skills/
+```
+
+   On Windows (PowerShell), the equivalent is:
+
+```powershell
+# All 10 skills, into the current project
+New-Item -ItemType Directory -Force -Path .claude\skills | Out-Null
+Copy-Item -Recurse skills\* .claude\skills\
+
+# Or a single skill, globally
+New-Item -ItemType Directory -Force -Path $HOME\.claude\skills | Out-Null
+Copy-Item -Recurse skills\mcp-server-builder $HOME\.claude\skills\
 ```
 
    Other runtimes use their own skills directory (for example `.agents/skills/` for Gemini CLI); copy the same folders there.
@@ -105,10 +120,10 @@ The validator checks frontmatter, folder/name consistency, description length, t
 
 ## Keeping a Private Backup Copy
 
-Your license covers use on your own computers; it does not allow publishing this package, or a fork of it, to a public repository or marketplace (see [LICENSE](LICENSE)). If you keep a version-controlled backup, keep it **private**:
+One license covers one buyer (an individual or a single company) using this package on that buyer's own projects, personal or commercial — including a global install into `~/.claude/skills/` for the buyer's own projects. It does not allow publishing this package, or a fork of it, to a public repository or marketplace, and redistribution or resale is not allowed (see [LICENSE](LICENSE)). If you keep a version-controlled backup, keep it **private**:
 
 ```bash
-bash scripts/publish_to_github.sh <your-github-username> ai-builder-skills private
+bash scripts/publish_to_github.sh <your-github-username> ai-builder-skills
 ```
 
 The script validates the skills, commits your copy, and creates a **private** repository by default. If the folder already has an `origin` remote, it pushes to that remote instead of trying to create a new repository.
@@ -119,4 +134,4 @@ See [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 
-Commercial license. See [LICENSE](LICENSE). This package may not be redistributed, resold, or published to a public repository.
+Commercial license. See [LICENSE](LICENSE). This package may not be redistributed, resold, or published to a public repository. Questions: contact Lytoos through the seller page where you purchased this product, or via GitHub: https://github.com/lytoos7

@@ -2,6 +2,17 @@
 
 All notable changes to this package are documented here.
 
+## [1.3.2] - 2026-12-08
+
+### Fixed
+- License scope aligned across `LICENSE`, `README.md`, and `CONTRIBUTING.md`: one license covers one buyer (an individual or a single company) using the package on that buyer's own projects, personal or commercial — including a global install — and redistribution or resale remains prohibited. The "contact Lytoos" lines now name a real channel (the seller page where the product was purchased, or GitHub: https://github.com/lytoos7).
+- `publish_to_github.sh`: the `public` visibility option is removed and rejected with a clear error; only private backups are allowed, and repository creation is hard-coded to `--private`.
+- Install instructions fixed for fresh directories: `mkdir -p` precedes the copy commands, the single-skill copy lands in `~/.claude/skills/<skill-name>/`, and PowerShell equivalents are documented for Windows.
+- The four script-based `SKILL.md` files now give script paths relative to the skill's own folder (consistent with their `references/` and `examples/` paths), with the package-root form noted for running from the unzipped package.
+- `validate_skills.py`: a non-string or null `name`/`description` now reports a single root error without cascading length/format/folder errors, and the fallback parser (no PyYAML) treats `null`/`~`/empty values as null like PyYAML, so a null `license` is rejected on that path too.
+- `score_evals.py`: a `passed` value must be a real boolean — strings such as `"false"` or `"0"` are rejected instead of being counted as passes — and `_number()` rejects booleans, NaN, and Infinity.
+- Regression tests added under `tests/` covering the validator and scoring cases above and the private-only backup script.
+
 ## [1.3.1] - 2026-12-07
 
 ### Fixed

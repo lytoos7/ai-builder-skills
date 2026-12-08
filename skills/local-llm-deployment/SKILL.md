@@ -18,7 +18,7 @@ Size hardware accurately and pick the right serving engine before downloading we
 ## Steps
 
 1. Calculate VRAM before provisioning:
-   - Run `python3 skills/local-llm-deployment/scripts/estimate_vram.py` (path relative to the package root) with parameter count (billions), quantization bits, context length, and concurrent users.
+   - Run `python3 scripts/estimate_vram.py` (path relative to this skill's folder; from the unzipped package root the same command is `python3 skills/local-llm-deployment/scripts/estimate_vram.py`) with parameter count (billions), quantization bits, context length, and concurrent users.
    - Keep at least 15-20% VRAM headroom for CUDA runtime, activations, and KV cache spikes.
 
 2. Pick the right serving engine:

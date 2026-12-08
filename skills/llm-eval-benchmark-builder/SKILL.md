@@ -26,7 +26,7 @@ Replace "vibe checks" with repeatable evaluation suites that combine fast determ
    - Tier 2 (Semantic / LLM-as-a-Judge): Binary pass/fail per criterion (faithfulness, helpfulness, tone) with required short reasoning before the verdict.
 
 3. Run scoring and compare baselines:
-   - Execute `python3 skills/llm-eval-benchmark-builder/scripts/score_evals.py <results.jsonl>` (path relative to the package root; this skill also ships ready-to-try samples at `examples/sample-results.jsonl` and `examples/sample-baseline.jsonl` inside this skill's folder) to compute pass rates, category breakdowns, and latency percentiles (p50/p95).
+   - Execute `python3 scripts/score_evals.py <results.jsonl>` (path relative to this skill's folder; from the unzipped package root the same command is `python3 skills/llm-eval-benchmark-builder/scripts/score_evals.py <results.jsonl>`; this skill also ships ready-to-try samples at `examples/sample-results.jsonl` and `examples/sample-baseline.jsonl` inside this skill's folder) to compute pass rates, category breakdowns, and latency percentiles (p50/p95).
    - Compare candidate vs. baseline on the exact same dataset before deciding to ship.
 
 4. Calibrate LLM judges against human labels:
