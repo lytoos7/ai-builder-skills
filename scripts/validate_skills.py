@@ -7,6 +7,7 @@ Checks, per skill directory:
     uses only known keys, and has a kebab-case `name` matching the folder (1-64 chars)
   - `description` is 50-1024 chars (long enough to state a trigger)
   - `license`, when present, is a non-empty string
+  - `compatibility`, when present, is a string of at most 500 chars
   - every `references/...`, `scripts/...` or `assets/...` path mentioned in the
     body exists on disk
   - bundled Python scripts compile and their `--help` exits 0
@@ -131,6 +132,16 @@ def validate_skill_dir(skill_dir: Path) -> list[str]:
             )
         elif not meta["license"].strip():
             errors.append(f"{skill_md}: 'license' is present but empty")
+
+    if "compatibility" in meta:
+        if not isinstance(meta["compatibility"], str):
+            errors.append(
+                f"{skill_md}: 'compatibility' must be a string, got {type(meta['compatibility']).__name__}"
+            )
+        elif len(meta["compatibility"].strip()) > 500:
+            errors.append(
+                f"{skill_md}: 'compatibility' exceeds 500 chars ({len(meta['compatibility'].strip())})"
+            )
 
     if not body.strip() or len(body.strip()) < 100:
         errors.append(f"{skill_md}: markdown body is empty or too short")

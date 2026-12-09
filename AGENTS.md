@@ -8,6 +8,7 @@ Run before committing any change:
 
 ```bash
 python3 scripts/validate_skills.py
+python3 -m unittest discover -s tests -v
 ```
 
 ## Skill Authoring Rules

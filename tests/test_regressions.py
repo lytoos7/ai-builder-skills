@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
-"""Regression tests for the external-audit fixes (rounds 2 and 4).
+"""Regression tests for the external-audit fixes (rounds 2, 4, and 5).
 
 Run with: python3 -m unittest discover -s tests -v
-Standard library only.
+Standard library only, with one exception: tests that assert how the
+validator types YAML scalars (e.g. an unquoted number) require PyYAML
+and are skipped when it is not installed. The no-PyYAML fallback parser
+has its own dedicated tests (TestValidateSkillsFallbackParser).
 """
 
 import importlib.util
@@ -58,7 +61,11 @@ class TestValidateSkillsNonString(unittest.TestCase):
         self.assertEqual(len(errors), 1, errors)
         self.assertIn("'name' must be a string", errors[0])
 
+    @unittest.skipIf(validate_skills.yaml is None, "requires PyYAML")
     def test_name_number_reports_single_root_error(self):
+        # Only PyYAML types the unquoted scalar 123 as an int; the
+        # stdlib fallback parser reads it as the string "123", so this
+        # assertion cannot hold without PyYAML.
         with tempfile.TemporaryDirectory() as tmp:
             skill_dir = write_skill(
                 Path(tmp),
@@ -191,6 +198,64 @@ class TestValidateSkillsCompatibilityKey(unittest.TestCase):
             )
             errors = validate_skills.validate_skill_dir(skill_dir)
         self.assertEqual(errors, [])
+
+    def test_compatibility_at_max_length_is_accepted(self):
+        # Round-5 minor: the Agent Skills spec caps `compatibility` at
+        # 500 chars; exactly 500 must still pass.
+        with tempfile.TemporaryDirectory() as tmp:
+            skill_dir = write_skill(
+                Path(tmp),
+                "test-skill",
+                f"name: test-skill\ndescription: {VALID_DESC}\n"
+                "license: Commercial (see LICENSE)\n"
+                f"compatibility: {'x' * 500}",
+            )
+            errors = validate_skills.validate_skill_dir(skill_dir)
+        self.assertEqual(errors, [])
+
+    def test_compatibility_null_is_rejected(self):
+        # A null value parses to None under both PyYAML and the fallback
+        # parser, so this runs in every environment.
+        with tempfile.TemporaryDirectory() as tmp:
+            skill_dir = write_skill(
+                Path(tmp),
+                "test-skill",
+                f"name: test-skill\ndescription: {VALID_DESC}\n"
+                "license: Commercial (see LICENSE)\n"
+                "compatibility: null",
+            )
+            errors = validate_skills.validate_skill_dir(skill_dir)
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn("'compatibility' must be a string", errors[0])
+
+    def test_compatibility_over_max_length_is_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            skill_dir = write_skill(
+                Path(tmp),
+                "test-skill",
+                f"name: test-skill\ndescription: {VALID_DESC}\n"
+                "license: Commercial (see LICENSE)\n"
+                f"compatibility: {'x' * 501}",
+            )
+            errors = validate_skills.validate_skill_dir(skill_dir)
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn("'compatibility' exceeds 500 chars", errors[0])
+
+    @unittest.skipIf(validate_skills.yaml is None, "requires PyYAML")
+    def test_compatibility_number_is_rejected(self):
+        # Only PyYAML types the unquoted scalar 123 as an int; the
+        # fallback parser reads it as a string.
+        with tempfile.TemporaryDirectory() as tmp:
+            skill_dir = write_skill(
+                Path(tmp),
+                "test-skill",
+                f"name: test-skill\ndescription: {VALID_DESC}\n"
+                "license: Commercial (see LICENSE)\n"
+                "compatibility: 123",
+            )
+            errors = validate_skills.validate_skill_dir(skill_dir)
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn("'compatibility' must be a string", errors[0])
 
 
 def run_script(script: Path, *argv: str) -> subprocess.CompletedProcess:

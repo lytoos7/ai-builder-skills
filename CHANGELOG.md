@@ -2,6 +2,15 @@
 
 All notable changes to this package are documented here.
 
+## [1.3.4] - 2026-12-09
+
+### Fixed
+- `validate_skills.py`: the `compatibility` frontmatter value is now validated, not just allowlisted — it must be a string of at most 500 chars per the Agent Skills spec, so a null, non-string, or over-length value is rejected with a clear error.
+- Regression suite: the test asserting an unquoted numeric `name` is typed as a number is now skipped when PyYAML is not installed (the stdlib fallback parser reads scalars as strings), and the module docstring states this honestly; the fallback parser keeps its own dedicated tests.
+- CHANGELOG: the 1.3.3 note about PowerShell `Copy-Item -Force` no longer claims stale files are removed — `-Force` overwrites without prompts but does not delete files dropped from a newer release.
+- AGENTS.md: the Validation Command section now also lists the regression test command (`python3 -m unittest discover -s tests -v`).
+- Regression tests added for the `compatibility` value checks (valid, exactly 500 chars, null, over-length, and non-string).
+
 ## [1.3.3] - 2026-12-09
 
 ### Fixed
@@ -9,7 +18,7 @@ All notable changes to this package are documented here.
 - `validate_skills.py`: the official optional `compatibility` frontmatter key from the Agent Skills spec is now in the allowlist instead of being rejected as an unknown key.
 - `estimate_vram.py` and `estimate_llm_cost.py`: non-finite CLI values (`nan`, `inf`) are rejected with a clear error instead of flowing through the range checks and printing `nan`/`inf` totals.
 - `validate_jsonl_dataset.py`: an empty (0-row) dataset file is now an error instead of passing with exit 0, and non-UTF-8 input is reported as a clean read error instead of an uncaught `UnicodeDecodeError` traceback.
-- README: the PowerShell install commands use `Copy-Item -Recurse -Force`, so reinstalling or upgrading over an existing copy works without prompts or stale files.
+- README: the PowerShell install commands use `Copy-Item -Recurse -Force`, so reinstalling or upgrading over an existing copy overwrites files without prompts. Note that `-Force` does not delete files that no longer exist in the newer release; remove those manually if a clean copy is required.
 - Regression tests added for the `compatibility` allowlist entry, the estimators' finite-input rejection, and the JSONL validator's empty/non-UTF-8 handling.
 
 ## [1.3.2] - 2026-12-08
