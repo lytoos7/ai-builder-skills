@@ -5,7 +5,7 @@ All notable changes to this package are documented here.
 ## [1.3.3] - 2026-12-09
 
 ### Fixed
-- CI now runs the regression test suite (`python3 -m unittest discover -s tests -v`) in addition to the skills validator, so the round-2 fixes stay verified on every push and pull request.
+- CI now runs the regression test suite (`python3 -m unittest discover -s tests -v`) in addition to the skills validator, so the round-2 fixes stay verified on every push and pull request. CI installs PyYAML (the validator's primary frontmatter parser) so the suite exercises the same code path as a local run; the no-PyYAML fallback parser keeps its own dedicated tests.
 - `validate_skills.py`: the official optional `compatibility` frontmatter key from the Agent Skills spec is now in the allowlist instead of being rejected as an unknown key.
 - `estimate_vram.py` and `estimate_llm_cost.py`: non-finite CLI values (`nan`, `inf`) are rejected with a clear error instead of flowing through the range checks and printing `nan`/`inf` totals.
 - `validate_jsonl_dataset.py`: an empty (0-row) dataset file is now an error instead of passing with exit 0, and non-UTF-8 input is reported as a clean read error instead of an uncaught `UnicodeDecodeError` traceback.
