@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regression tests for the round-2 external-audit fixes (M2, M5, M6).
+"""Regression tests for the external-audit fixes (rounds 2 and 4).
 
 Run with: python3 -m unittest discover -s tests -v
 Standard library only.
@@ -174,6 +174,135 @@ class TestPublishScriptPrivateOnly(unittest.TestCase):
         self.assertNotEqual(proc.returncode, 0)
         self.assertIn("public", (proc.stdout + proc.stderr).lower())
         self.assertIn("not allowed", (proc.stdout + proc.stderr).lower())
+
+
+class TestValidateSkillsCompatibilityKey(unittest.TestCase):
+    def test_compatibility_key_is_accepted(self):
+        # Round-4 minor: `compatibility` is an official optional field in
+        # the Agent Skills spec but was missing from the allowlist, so any
+        # skill using it was rejected with "unknown frontmatter key".
+        with tempfile.TemporaryDirectory() as tmp:
+            skill_dir = write_skill(
+                Path(tmp),
+                "test-skill",
+                f"name: test-skill\ndescription: {VALID_DESC}\n"
+                "license: Commercial (see LICENSE)\n"
+                "compatibility: Requires Python 3.11+ and network access",
+            )
+            errors = validate_skills.validate_skill_dir(skill_dir)
+        self.assertEqual(errors, [])
+
+
+def run_script(script: Path, *argv: str) -> subprocess.CompletedProcess:
+    return subprocess.run(
+        [sys.executable, str(script), *argv],
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+
+
+VRAM_SCRIPT = ROOT / "skills" / "local-llm-deployment" / "scripts" / "estimate_vram.py"
+COST_SCRIPT = (
+    ROOT / "skills" / "llm-cost-latency-optimizer" / "scripts" / "estimate_llm_cost.py"
+)
+JSONL_SCRIPT = (
+    ROOT
+    / "skills"
+    / "fine-tuning-dataset-curator"
+    / "scripts"
+    / "validate_jsonl_dataset.py"
+)
+
+
+class TestEstimatorFiniteInputs(unittest.TestCase):
+    def test_vram_nan_params_rejected(self):
+        # Round-4 minor: NaN passed every range check (comparisons are
+        # False) and printed "nan GB" totals with exit 0.
+        proc = run_script(VRAM_SCRIPT, "--params-b", "nan")
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn("finite", proc.stderr)
+
+    def test_vram_infinite_context_rejected(self):
+        proc = run_script(VRAM_SCRIPT, "--params-b", "8", "--context-k", "inf")
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn("finite", proc.stderr)
+
+    def test_vram_valid_input_still_works(self):
+        proc = run_script(VRAM_SCRIPT, "--params-b", "8")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("Estimated total VRAM", proc.stdout)
+
+    def test_cost_infinite_requests_rejected(self):
+        proc = run_script(
+            COST_SCRIPT,
+            "--requests-per-day", "inf",
+            "--avg-input-tokens", "100",
+            "--avg-output-tokens", "50",
+            "--input-price-per-1m", "1",
+            "--output-price-per-1m", "2",
+        )
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn("finite", proc.stderr)
+
+    def test_cost_nan_tokens_rejected(self):
+        proc = run_script(
+            COST_SCRIPT,
+            "--requests-per-day", "100",
+            "--avg-input-tokens", "nan",
+            "--avg-output-tokens", "50",
+            "--input-price-per-1m", "1",
+            "--output-price-per-1m", "2",
+        )
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn("finite", proc.stderr)
+
+    def test_cost_valid_input_still_works(self):
+        proc = run_script(
+            COST_SCRIPT,
+            "--requests-per-day", "100",
+            "--avg-input-tokens", "100",
+            "--avg-output-tokens", "50",
+            "--input-price-per-1m", "1",
+            "--output-price-per-1m", "2",
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("Total monthly cost", proc.stdout)
+
+
+class TestValidateJsonlDatasetHardening(unittest.TestCase):
+    def test_empty_file_is_an_error(self):
+        # Round-4 minor: a 0-byte dataset scanned as 0 rows and exited 0
+        # with "Dataset schema check passed."
+        with tempfile.TemporaryDirectory() as tmp:
+            empty = Path(tmp) / "empty.jsonl"
+            empty.write_bytes(b"")
+            proc = run_script(JSONL_SCRIPT, str(empty))
+        self.assertEqual(proc.returncode, 1)
+        self.assertIn("empty", proc.stderr.lower())
+
+    def test_non_utf8_file_is_a_clean_error(self):
+        # Round-4 minor: only OSError was caught, so a non-UTF-8 file
+        # crashed with an uncaught UnicodeDecodeError traceback.
+        with tempfile.TemporaryDirectory() as tmp:
+            bad = Path(tmp) / "bad.jsonl"
+            bad.write_bytes(b"\xff\xfe not utf-8\n")
+            proc = run_script(JSONL_SCRIPT, str(bad))
+        self.assertEqual(proc.returncode, 1)
+        self.assertIn("could not read", proc.stderr.lower())
+        self.assertNotIn("Traceback", proc.stderr)
+
+    def test_valid_file_still_passes(self):
+        row = (
+            '{"messages": [{"role": "user", "content": "Hi"}, '
+            '{"role": "assistant", "content": "Hello"}]}'
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            good = Path(tmp) / "good.jsonl"
+            good.write_text(row + "\n", encoding="utf-8")
+            proc = run_script(JSONL_SCRIPT, str(good))
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("passed", proc.stdout)
 
 
 if __name__ == "__main__":

@@ -2,6 +2,7 @@
 """Estimate monthly LLM API cost with optional prompt cache hit rate."""
 
 import argparse
+import math
 
 
 def main() -> int:
@@ -18,6 +19,13 @@ def main() -> int:
     parser.add_argument("--days", type=int, default=30, help="Billing days (default: 30)")
     args = parser.parse_args()
 
+    # NaN slips past the negativity checks below (all comparisons are
+    # False), and Infinity produces meaningless totals; reject both first.
+    for field in ("requests_per_day", "avg_input_tokens", "avg_output_tokens",
+                  "input_price_per_1m", "output_price_per_1m",
+                  "cache_hit_rate", "cached_input_discount"):
+        if not math.isfinite(getattr(args, field)):
+            parser.error(f"--{field.replace('_', '-')} must be a finite number")
     if not 0.0 <= args.cache_hit_rate <= 1.0:
         parser.error("--cache-hit-rate must be between 0.0 and 1.0")
     if not 0.0 <= args.cached_input_discount <= 1.0:

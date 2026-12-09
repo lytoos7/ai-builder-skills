@@ -2,6 +2,7 @@
 '''Estimate GPU VRAM requirements for serving an open-weight LLM.'''
 
 import argparse
+import math
 
 
 def main() -> int:
@@ -13,6 +14,11 @@ def main() -> int:
     parser.add_argument("--kv-gb-per-1k-per-10b", type=float, default=0.05, help="Approx KV cache GB per 1k tokens per 10B params (GQA default ~0.05)")
     args = parser.parse_args()
 
+    # NaN slips past every range check below (all comparisons are False),
+    # and Infinity produces meaningless totals; reject both up front.
+    for field in ("params_b", "bits", "context_k", "kv_gb_per_1k_per_10b"):
+        if not math.isfinite(getattr(args, field)):
+            parser.error(f"--{field.replace('_', '-')} must be a finite number")
     if args.params_b <= 0:
         parser.error("--params-b must be positive")
     if not 1 <= args.bits <= 32:

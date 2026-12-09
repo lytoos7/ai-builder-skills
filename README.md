@@ -33,11 +33,11 @@ cp -r skills/mcp-server-builder ~/.claude/skills/
 ```powershell
 # All 10 skills, into the current project
 New-Item -ItemType Directory -Force -Path .claude\skills | Out-Null
-Copy-Item -Recurse skills\* .claude\skills\
+Copy-Item -Recurse -Force skills\* .claude\skills\
 
 # Or a single skill, globally
 New-Item -ItemType Directory -Force -Path $HOME\.claude\skills | Out-Null
-Copy-Item -Recurse skills\mcp-server-builder $HOME\.claude\skills\
+Copy-Item -Recurse -Force skills\mcp-server-builder $HOME\.claude\skills\
 ```
 
    Other runtimes use their own skills directory (for example `.agents/skills/` for Gemini CLI); copy the same folders there.

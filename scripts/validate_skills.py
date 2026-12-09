@@ -25,7 +25,7 @@ except ImportError:
 
 NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 REF_PATH_RE = re.compile(r"((?:references|scripts|assets)/[A-Za-z0-9._/-]+\.(?:md|py|sh|json|txt))")
-ALLOWED_FRONTMATTER_KEYS = {"name", "description", "license", "allowed-tools", "metadata"}
+ALLOWED_FRONTMATTER_KEYS = {"name", "description", "license", "allowed-tools", "metadata", "compatibility"}
 
 
 def parse_frontmatter(text: str):

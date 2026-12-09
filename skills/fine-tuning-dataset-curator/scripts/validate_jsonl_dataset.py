@@ -42,8 +42,15 @@ def main() -> int:
 
     try:
         lines = args.dataset_file.read_text(encoding="utf-8").splitlines()
-    except OSError as exc:
+    except (OSError, UnicodeDecodeError) as exc:
         print(f"Error: Could not read {args.dataset_file}: {exc}", file=sys.stderr)
+        return 1
+
+    if not lines:
+        print(
+            f"Error: Dataset file is empty (0 rows): {args.dataset_file}",
+            file=sys.stderr,
+        )
         return 1
     errors = []
     warnings = []

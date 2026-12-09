@@ -15,3 +15,5 @@ jobs:
           python-version: "3.11"
       - name: Validate SKILL.md files and structure
         run: python3 scripts/validate_skills.py
+      - name: Run regression tests
+        run: python3 -m unittest discover -s tests -v
